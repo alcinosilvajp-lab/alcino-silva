@@ -1,0 +1,341 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSystem(system) {
+      return system is string && system in ['NEOGEO', 'CPS2', 'CPS3', 'ARCADE'];
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidSha256(hash) {
+      return hash is string && hash.size() == 64 && hash.matches('^[a-fA-F0-9]{64}$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.gamerTag is string && data.gamerTag.size() >= 2 && data.gamerTag.size() <= 24 &&
+             data.region is string && data.region.size() >= 2 && data.region.size() <= 20 &&
+             isValidSystem(data.favoriteSystem) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+             data.eloRating is int && data.eloRating >= 100 && data.eloRating <= 4000 &&
+             data.wins is int && data.wins >= 0 && data.wins <= 100000 &&
+             data.losses is int && data.losses >= 0 && data.losses <= 100000 &&
+             data.preferredDelay is int && data.preferredDelay >= 0 && data.preferredDelay <= 8 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRomEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120 &&
+             isValidSystem(data.system) &&
+             data.crc32 is string && data.crc32.size() >= 1 && data.crc32.size() <= 16 &&
+             data.sha1 is string && data.sha1.size() >= 1 && data.sha1.size() <= 64 &&
+             (!('sha256' in data) || isValidSha256(data.sha256)) &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 2147483647 &&
+             data.verified is bool &&
+             data.favorite is bool &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAllowedRom(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120 &&
+             isValidSystem(data.system) &&
+             isValidSha256(data.sha256) &&
+             (!('crc32' in data) || (data.crc32 is string && data.crc32.size() >= 1 && data.crc32.size() <= 16)) &&
+             data.expectedSizeBytes is int && data.expectedSizeBytes >= 0 && data.expectedSizeBytes <= 2147483647 &&
+             data.recommendedRollback is int && data.recommendedRollback >= 0 && data.recommendedRollback <= 8 &&
+             data.enabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidControlProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             isValidSystem(data.system) &&
+             data.layoutStyle is string && data.layoutStyle in ['NEOGEO_4', 'CPS_6', 'COMPACT'] &&
+             (data.buttonScale is float || data.buttonScale is int) && data.buttonScale >= 0.6 && data.buttonScale <= 1.6 &&
+             (data.stickOpacity is float || data.stickOpacity is int) && data.stickOpacity >= 0.2 && data.stickOpacity <= 1.0 &&
+             (data.deadzone is float || data.deadzone is int) && data.deadzone >= 0.05 && data.deadzone <= 0.45 &&
+             data.hapticsEnabled is bool &&
+             data.active is bool &&
+             (!('buttonMappings' in data) || (data.buttonMappings is map && data.buttonMappings.size() <= 16)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatchLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.opponentTag is string && data.opponentTag.size() >= 1 && data.opponentTag.size() <= 30 &&
+             data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 80 &&
+             isValidSystem(data.system) &&
+             data.result is string && data.result in ['WIN', 'LOSS', 'DRAW'] &&
+             data.avgPingMs is int && data.avgPingMs >= 0 && data.avgPingMs <= 1000 &&
+             data.rollbackFrames is int && data.rollbackFrames >= 0 && data.rollbackFrames <= 10 &&
+             data.jitterMs is int && data.jitterMs >= 0 && data.jitterMs <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLobby(data) {
+      return data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.hostTag is string && data.hostTag.size() >= 2 && data.hostTag.size() <= 24 &&
+             data.gameTitle is string && data.gameTitle.size() >= 2 && data.gameTitle.size() <= 80 &&
+             isValidSystem(data.system) &&
+             data.region is string && data.region.size() >= 2 && data.region.size() <= 20 &&
+             data.visibility is string && data.visibility in ['public', 'private'] &&
+             data.status is string && data.status in ['open', 'challenged', 'in_match', 'finished', 'cancelled'] &&
+             data.rollbackFrames is int && data.rollbackFrames >= 0 && data.rollbackFrames <= 8 &&
+             data.maxPingMs is int && data.maxPingMs >= 20 && data.maxPingMs <= 500 &&
+             data.spectatorCount is int && data.spectatorCount >= 0 && data.spectatorCount <= 500 &&
+             (!('challengerId' in data) || (data.challengerId is string && data.challengerId.size() <= 128)) &&
+             (!('challengerTag' in data) || (data.challengerTag is string && data.challengerTag.size() <= 24)) &&
+             (!('winnerTag' in data) || (data.winnerTag is string && data.winnerTag.size() <= 24)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 160)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLobbyMessage(data) {
+      return data.lobbyId is string && data.lobbyId.size() >= 1 && data.lobbyId.size() <= 128 &&
+             data.lobbyVisibility is string && data.lobbyVisibility in ['public', 'private'] &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderTag is string && data.senderTag.size() >= 2 && data.senderTag.size() <= 24 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 300 &&
+             data.messageType is string && data.messageType in ['chat', 'challenge', 'system'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // User profile (strictly owner-isolated)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'gamerTag', 'region', 'favoriteSystem', 'eloRating', 'wins', 'losses', 'preferredDelay', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'gamerTag', 'region', 'favoriteSystem', 'bio', 'avatarUrl', 'eloRating', 'wins', 'losses', 'preferredDelay', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['gamerTag', 'region', 'favoriteSystem', 'bio', 'avatarUrl', 'eloRating', 'wins', 'losses', 'preferredDelay', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      // User ROM library subcollection
+      match /romLibrary/{romId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(romId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(romId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'fileName', 'system', 'crc32', 'sha1', 'sha256', 'sizeBytes', 'verified', 'favorite', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'fileName', 'system', 'crc32', 'sha1', 'sha256', 'sizeBytes', 'verified', 'favorite', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidRomEntry(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(romId) &&
+                         request.auth.uid == userId &&
+                         isValidRomEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'system', 'verified', 'favorite', 'notes', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(romId) && request.auth.uid == userId;
+      }
+
+      // User Controller Profiles subcollection
+      match /controlProfiles/{profileId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(profileId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(profileId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'name', 'system', 'layoutStyle', 'buttonScale', 'stickOpacity', 'deadzone', 'hapticsEnabled', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'system', 'layoutStyle', 'buttonScale', 'stickOpacity', 'deadzone', 'hapticsEnabled', 'active', 'buttonMappings', 'createdAt', 'updatedAt']) &&
+                         isValidControlProfile(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(profileId) &&
+                         request.auth.uid == userId &&
+                         isValidControlProfile(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'system', 'layoutStyle', 'buttonScale', 'stickOpacity', 'deadzone', 'hapticsEnabled', 'active', 'buttonMappings', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(profileId) && request.auth.uid == userId;
+      }
+
+      // User Match Logs subcollection
+      match /matchLogs/{matchId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(matchId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(matchId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'opponentTag', 'gameTitle', 'system', 'result', 'avgPingMs', 'rollbackFrames', 'jitterMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'opponentTag', 'gameTitle', 'system', 'result', 'avgPingMs', 'rollbackFrames', 'jitterMs', 'createdAt', 'updatedAt']) &&
+                         isValidMatchLog(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(matchId) &&
+                         request.auth.uid == userId &&
+                         isValidMatchLog(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['result', 'avgPingMs', 'rollbackFrames', 'jitterMs', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(matchId) && request.auth.uid == userId;
+      }
+    }
+
+    // Multiplayer Arcade Lobbies
+    match /lobbies/{lobbyId} {
+      allow get: if isSignedIn() && isValidId(lobbyId) &&
+                    (existing().visibility == 'public' ||
+                     existing().hostId == request.auth.uid ||
+                     ('challengerId' in existing() && existing().challengerId == request.auth.uid));
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'public' ||
+                      resource.data.hostId == request.auth.uid ||
+                      ('challengerId' in resource.data && resource.data.challengerId == request.auth.uid));
+
+      allow create: if isSignedIn() &&
+                       isValidId(lobbyId) &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().status == 'open' &&
+                       incoming().spectatorCount == 0 &&
+                       incoming().keys().hasAll(['hostId', 'hostTag', 'gameTitle', 'system', 'region', 'visibility', 'status', 'rollbackFrames', 'maxPingMs', 'spectatorCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['hostId', 'hostTag', 'gameTitle', 'system', 'region', 'visibility', 'status', 'rollbackFrames', 'maxPingMs', 'spectatorCount', 'challengerId', 'challengerTag', 'winnerTag', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidLobby(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(lobbyId) &&
+                       isValidLobby(incoming()) &&
+                       !(existing().status in ['finished', 'cancelled']) &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Host updates room settings or match lifecycle
+                         (request.auth.uid == existing().hostId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['gameTitle', 'system', 'region', 'visibility', 'rollbackFrames', 'maxPingMs', 'notes', 'status', 'challengerId', 'challengerTag', 'winnerTag', 'updatedAt'])) ||
+                         // Action 2: Challenger joins an open room or updates active match state
+                         ((existing().status == 'open' &&
+                           request.auth.uid != existing().hostId &&
+                           existing().visibility == 'public' &&
+                           incoming().status == 'challenged' &&
+                           incoming().challengerId == request.auth.uid) ||
+                          ('challengerId' in existing() &&
+                           existing().challengerId == request.auth.uid &&
+                           incoming().status in ['open', 'in_match', 'finished', 'cancelled'])) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['challengerId', 'challengerTag', 'status', 'winnerTag', 'updatedAt']) ||
+                         // Action 3: Spectator count adjustment on active public lobby
+                         (existing().visibility == 'public' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['spectatorCount', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(lobbyId) && existing().hostId == request.auth.uid;
+
+      // Lobby chat & challenge messages subcollection
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(lobbyId) && isValidId(messageId) &&
+                      (existing().lobbyVisibility == 'public' || existing().senderId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.lobbyVisibility == 'public' || resource.data.senderId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(lobbyId) &&
+                         isValidId(messageId) &&
+                         incoming().lobbyId == lobbyId &&
+                         incoming().senderId == request.auth.uid &&
+                         incoming().keys().hasAll(['lobbyId', 'lobbyVisibility', 'senderId', 'senderTag', 'text', 'messageType', 'createdAt']) &&
+                         incoming().keys().hasOnly(['lobbyId', 'lobbyVisibility', 'senderId', 'senderTag', 'text', 'messageType', 'createdAt']) &&
+                         isValidLobbyMessage(incoming()) &&
+                         exists(/databases/$(database)/documents/lobbies/$(lobbyId)) &&
+                         incoming().lobbyVisibility == get(/databases/$(database)/documents/lobbies/$(lobbyId)).data.visibility;
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() && isValidId(lobbyId) && isValidId(messageId) && existing().senderId == request.auth.uid;
+      }
+    }
+
+    // Server/console-only admin markers (never client-writable or readable)
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+
+    // Approved ROM SHA-256 allowlist for integrity verification
+    match /allowed_roms/{romId} {
+      allow get: if isSignedIn() && isValidId(romId) &&
+                    (resource == null || existing().enabled == true || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (resource.data.enabled == true || isAdmin());
+
+      allow create: if isAdmin() &&
+                       isValidId(romId) &&
+                       incoming().keys().hasAll(['title', 'fileName', 'system', 'sha256', 'expectedSizeBytes', 'recommendedRollback', 'enabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'fileName', 'system', 'sha256', 'crc32', 'expectedSizeBytes', 'recommendedRollback', 'enabled', 'createdAt', 'updatedAt']) &&
+                       isValidAllowedRom(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(romId) &&
+                       isValidAllowedRom(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'fileName', 'system', 'sha256', 'crc32', 'expectedSizeBytes', 'recommendedRollback', 'enabled', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(romId);
+    }
+  }
+}

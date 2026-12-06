@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">ArcadePulse</string>
+    <string name="auth_tagline">Netcode Rollback • Salas • ROMs • Controle Pro</string>
+    <string name="auth_title">Entre na Arena Arcade</string>
+    <string name="auth_subtitle">Conecte sua conta Google para acessar as salas online e sincronizar seu perfil.</string>
+    <string name="auth_sign_in_google">Entrar com Google</string>
+    <string name="auth_checking_google">Buscando e verificando conta Google...</string>
+    <string name="auth_emblem_description">Emblema ArcadePulse</string>
+    <string name="nav_lobbies">Salas</string>
+    <string name="nav_arena">Arena</string>
+    <string name="nav_library">ROMs</string>
+    <string name="nav_netcode">Rede &amp; Perfil</string>
+    <string name="create_lobby">Criar Sala</string>
+    <string name="import_rom">Importar ROM</string>
+    <string name="run_ping_test">Medir Ping &amp; Jitter</string>
+    <string name="sign_out">Sair da Conta</string>
+</resources>

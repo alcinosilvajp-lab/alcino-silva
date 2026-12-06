@@ -1,0 +1,295 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "ArcadePulse player profile and rollback preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "gamerTag": { "type": "string" },
+        "region": { "type": "string" },
+        "favoriteSystem": {
+          "type": "string",
+          "enum": ["NEOGEO", "CPS2", "CPS3", "ARCADE"]
+        },
+        "bio": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "eloRating": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "preferredDelay": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "gamerTag",
+        "region",
+        "favoriteSystem",
+        "eloRating",
+        "wins",
+        "losses",
+        "preferredDelay",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RomEntry": {
+      "title": "RomEntry",
+      "description": "Verified local arcade ROM metadata synced to player account",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "fileName": { "type": "string" },
+        "system": {
+          "type": "string",
+          "enum": ["NEOGEO", "CPS2", "CPS3", "ARCADE"]
+        },
+        "crc32": { "type": "string" },
+        "sha1": { "type": "string" },
+        "sha256": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "verified": { "type": "boolean" },
+        "favorite": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "fileName",
+        "system",
+        "crc32",
+        "sha1",
+        "sha256",
+        "sizeBytes",
+        "verified",
+        "favorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ControlProfile": {
+      "title": "ControlProfile",
+      "description": "Custom touch arcade stick and gamepad configuration profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "system": {
+          "type": "string",
+          "enum": ["NEOGEO", "CPS2", "CPS3", "ARCADE"]
+        },
+        "layoutStyle": {
+          "type": "string",
+          "enum": ["NEOGEO_4", "CPS_6", "COMPACT"]
+        },
+        "buttonScale": { "type": "number" },
+        "stickOpacity": { "type": "number" },
+        "deadzone": { "type": "number" },
+        "hapticsEnabled": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "buttonMappings": {
+          "type": "object",
+          "description": "Map of arcade command codes to Android hardware key codes"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "system",
+        "layoutStyle",
+        "buttonScale",
+        "stickOpacity",
+        "deadzone",
+        "hapticsEnabled",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchLog": {
+      "title": "MatchLog",
+      "description": "Recorded online match result and netcode telemetry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "opponentTag": { "type": "string" },
+        "gameTitle": { "type": "string" },
+        "system": {
+          "type": "string",
+          "enum": ["NEOGEO", "CPS2", "CPS3", "ARCADE"]
+        },
+        "result": {
+          "type": "string",
+          "enum": ["WIN", "LOSS", "DRAW"]
+        },
+        "avgPingMs": { "type": "integer" },
+        "rollbackFrames": { "type": "integer" },
+        "jitterMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "opponentTag",
+        "gameTitle",
+        "system",
+        "result",
+        "avgPingMs",
+        "rollbackFrames",
+        "jitterMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ArcadeLobby": {
+      "title": "ArcadeLobby",
+      "description": "Multiplayer arcade lobby room with rollback settings and challenge state",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string" },
+        "hostTag": { "type": "string" },
+        "gameTitle": { "type": "string" },
+        "system": {
+          "type": "string",
+          "enum": ["NEOGEO", "CPS2", "CPS3", "ARCADE"]
+        },
+        "region": { "type": "string" },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "challenged", "in_match", "finished", "cancelled"]
+        },
+        "rollbackFrames": { "type": "integer" },
+        "maxPingMs": { "type": "integer" },
+        "spectatorCount": { "type": "integer" },
+        "challengerId": { "type": "string" },
+        "challengerTag": { "type": "string" },
+        "winnerTag": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "hostId",
+        "hostTag",
+        "gameTitle",
+        "system",
+        "region",
+        "visibility",
+        "status",
+        "rollbackFrames",
+        "maxPingMs",
+        "spectatorCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LobbyMessage": {
+      "title": "LobbyMessage",
+      "description": "Real-time chat or challenge event inside an ArcadeLobby",
+      "type": "object",
+      "properties": {
+        "lobbyId": { "type": "string" },
+        "lobbyVisibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "senderId": { "type": "string" },
+        "senderTag": { "type": "string" },
+        "text": { "type": "string" },
+        "messageType": {
+          "type": "string",
+          "enum": ["chat", "challenge", "system"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "lobbyId",
+        "lobbyVisibility",
+        "senderId",
+        "senderTag",
+        "text",
+        "messageType",
+        "createdAt"
+      ]
+    },
+    "AllowedRom": {
+      "title": "AllowedRom",
+      "description": "Allowlisted arcade ROM SHA-256 signature for integrity verification",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "fileName": { "type": "string" },
+        "system": {
+          "type": "string",
+          "enum": ["NEOGEO", "CPS2", "CPS3", "ARCADE"]
+        },
+        "sha256": { "type": "string" },
+        "crc32": { "type": "string" },
+        "expectedSizeBytes": { "type": "integer" },
+        "recommendedRollback": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "fileName",
+        "system",
+        "sha256",
+        "expectedSizeBytes",
+        "recommendedRollback",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player profile and preferences isolated per user"
+    },
+    "/users/{userId}/romLibrary/{romId}": {
+      "schema": { "$ref": "#/entities/RomEntry" },
+      "description": "User's verified local ROM checksums and metadata"
+    },
+    "/users/{userId}/controlProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/ControlProfile" },
+      "description": "User's custom virtual stick and gamepad profiles"
+    },
+    "/users/{userId}/matchLogs/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchLog" },
+      "description": "User's recorded match results and ping telemetry"
+    },
+    "/lobbies/{lobbyId}": {
+      "schema": { "$ref": "#/entities/ArcadeLobby" },
+      "description": "Multiplayer arcade rooms and active match challenges"
+    },
+    "/lobbies/{lobbyId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LobbyMessage" },
+      "description": "Lobby chat and challenge feed messages"
+    },
+    "/allowed_roms/{romId}": {
+      "schema": { "$ref": "#/entities/AllowedRom" },
+      "description": "Admin-managed allowlist of approved ROM SHA-256 hashes"
+    }
+  }
+}
